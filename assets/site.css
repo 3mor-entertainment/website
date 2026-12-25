@@ -132,5 +132,13 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--green);outline-offs
 .paper section{display:flex;flex-direction:column;gap:12px}
 .paper a{color:var(--deep);text-decoration:underline;text-underline-offset:3px}
 .paper a:hover{color:var(--black)}
+.paper strong{font-weight:700;color:var(--black)}
+.paper section{scroll-margin-top:24px}
+.toc{border-bottom:1px solid #DDD6CC;padding-bottom:28px}
+.toc ol{margin:0;padding:0;list-style:none;columns:2;column-gap:32px}
+.toc li{break-inside:avoid;padding:4px 0}
+.toc a{color:var(--graphite);text-decoration:none;font-size:16px}
+.toc a:hover{color:var(--deep);text-decoration:underline}
+@media (max-width:700px){.toc ol{columns:1}}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
