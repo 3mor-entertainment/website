@@ -60,7 +60,7 @@ svg.ico{display:block;width:22px;height:22px;fill:var(--green);flex:none}
 .js .slide.on .display{animation:echo .9s .25s cubic-bezier(.2,.7,.2,1) both}
 @keyframes echo{from{text-shadow:.3em .096em 0 rgb(245 240 234/.35),.6em .192em 0 rgb(245 240 234/.15)}to{text-shadow:0 0 0 rgb(245 240 234/.35),0 0 0 rgb(245 240 234/.15)}}
 .media{position:absolute;inset:0 0 0 34%;overflow:hidden}
-.media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 78%}
+.media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 /* black panel with the 17.8° brand edge */
 .slide::before{content:"";position:absolute;z-index:1;top:0;bottom:0;left:-40%;width:82%;background:var(--black);transform:skewX(-17.8deg)}
 .slide .copy{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:26px;padding-bottom:150px}
