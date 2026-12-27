@@ -2,7 +2,8 @@
 (() => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const TAN = Math.tan(17.8 * Math.PI / 180), GREEN = '#7AF20B', CREAM = '#F5F0EA';
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
   document.documentElement.classList.add('js');
 
   /* ---------- menu ---------- */
@@ -13,6 +14,25 @@
   }
   const hero = $('.hero');
   if (!hero) return;
+
+  /* a scene draws only while it is on screen */
+  const scenes = [];
+  const scene = (el, draw, active = () => true) => {
+    const s = { el, draw, active, vis: false };
+    new IntersectionObserver(l => { s.vis = l[l.length - 1].isIntersecting; }, { rootMargin: '80px' }).observe(el);
+    scenes.push(s);
+  };
+  let last = 0;
+  const loop = t => {
+    const dt = Math.min(.05, (t - last) / 1000); last = t;
+    if (!document.hidden) for (const s of scenes) if (s.vis && s.active()) s.draw(t / 1000, dt);
+    requestAnimationFrame(loop);
+  };
+  const fit = (cv, max = 2) => {
+    const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, max), w = Math.round(r.width * d), h = Math.round(r.height * d);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    return d;
+  };
 
   /* ---------- hero slides: a 17.8° blade wipes the next game in ---------- */
   const slides = $$('.slide', hero), tabs = $$('[role=tab]', hero), pause = $('.pause', hero);
@@ -26,6 +46,7 @@
     clearTimeout(wipe); wipe = setTimeout(() => slides.forEach(s => s.classList.remove('was')), 1000);
     tabs.forEach((t, i) => { t.setAttribute('aria-selected', i === now); t.tabIndex = i === now ? 0 : -1; });
   };
+  let heroPaused = false;
   const setStopped = v => {
     stopped = v; hero.classList.toggle('playing', !v);
     pause.setAttribute('aria-label', v ? pause.dataset.play : pause.dataset.pause);
@@ -42,7 +63,7 @@
   const hold = v => hero.classList.toggle('paused', v);
   $('.hero-bar').addEventListener('mouseenter', () => hold(true));
   $('.hero-bar').addEventListener('mouseleave', () => hold(false));
-  pause.addEventListener('click', () => { setStopped(!stopped); hold(false); });
+  pause.addEventListener('click', () => { setStopped(!stopped); heroPaused = stopped; hold(false); });
   new IntersectionObserver(l => { hold(!l[0].isIntersecting); }).observe(hero);
   setStopped(stopped);
   $$('[data-load]', hero).forEach(i => { i.src = i.dataset.load; });
@@ -51,4 +72,70 @@
   const seen = new IntersectionObserver(l => l.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); } }), { threshold: .15 });
   $$('.rise,.mark').forEach(el => seen.observe(el));
 
+  /* ---------- hero 1: the night is alive ---------- */
+  const night = $('#fx-night');
+  if (night && !reduce) {
+    const g = night.getContext('2d'), stars = Array.from({ length: 70 }, () => [rnd(0, 1600), rnd(0, 520), rnd(.8, 2.4), rnd(0, 6.3), rnd(.6, 2.4)]);
+    const sparks = Array.from({ length: 34 }, () => ({ k: Math.random(), off: rnd(-60, 60), v: rnd(.03, .1), r: rnd(1, 3) }));
+    const M = [[300, 330], [360, 170], [450, 280], [540, 160], [610, 320]];
+    const beam = k => { const y = -60 + k * 1320; return [800 - (y - 600) * TAN, y]; };
+    scene(night, t => {
+      const d = fit(night, 1.5), w = night.width, h = night.height, s = Math.max(w / 1600, h / 1200);
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
+      g.setTransform(s, 0, 0, s, (w - 1600 * s) / 2, (h - 1200 * s) / 2);
+      g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+      for (const [x, y, r, p, v] of stars) {
+        const a = Math.max(0, Math.sin(t * v + p)); g.globalAlpha = a * .9; g.fillStyle = '#fff';
+        g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+        if (r > 1.9) { g.fillRect(x - r * 7 * a, y - .4, r * 14 * a, .8); g.fillRect(x - .4, y - r * 7 * a, .8, r * 14 * a); }
+        g.globalAlpha = a * .22; g.beginPath(); g.arc(x + Math.sin(t * 2 + y) * 3, 1280 - y, r, 0, 7); g.fill();
+      }
+      /* pulses run down the line */
+      for (let i = 0; i < 2; i++) {
+        const k = (t * .22 + i * .5) % 1;
+        for (let j = 0; j < 26; j++) { const a = beam(k - j * .008), b = beam(k - (j + 1) * .008); g.globalAlpha = (1 - j / 26) * .8; g.strokeStyle = j < 5 ? '#fff' : '#B6FF6A'; g.lineWidth = 7 - j * .2; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); }
+      }
+      for (const p of sparks) { const k = (p.k + t * p.v) % 1, [x, y] = beam(1 - k); g.globalAlpha = Math.sin(k * 3.14) * .9; g.fillStyle = '#D9FFB0'; g.beginPath(); g.arc(x + p.off + Math.sin(t + p.off) * 14, y, p.r, 0, 7); g.fill(); }
+      /* the constellation redraws itself, and its reflection */
+      const c = (t % 9) / 9, prog = clamp(c * 3) * 4, fade = 1 - clamp((c - .82) * 6);
+      for (const m of [0, 1]) {
+        g.globalAlpha = fade * (m ? .35 : .95); g.strokeStyle = '#C9FF94'; g.lineWidth = 2.4; g.beginPath();
+        for (let i = 0; i < 5; i++) { if (i > prog + 1) break; const q = i ? clamp(prog - i + 1) : 1, a = M[Math.max(0, i - 1)], b = M[i], x = a[0] + (b[0] - a[0]) * q, y0 = a[1] + (b[1] - a[1]) * q, y = m ? 1280 - y0 : y0; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+    }, () => slides[0].classList.contains('on') && !heroPaused);
+  }
+
+  /* ---------- pixel glitch shared by the cartridge scenes ---------- */
+  const tear = (g, cv, power) => {
+    const w = cv.width, h = cv.height;
+    for (let i = 0; i < 3 + power * 9; i++) { const y = Math.random() * h | 0, b = 1 + Math.random() * h * .09 | 0, s = rnd(-1, 1) * w * .16 * power | 0; g.drawImage(cv, 0, y, w, b, s, y, w, b); }
+    for (let i = 0; i < power * 14; i++) { g.fillStyle = [GREEN, '#FF3C78', '#3CDCFF', '#fff'][Math.random() * 4 | 0]; g.fillRect(Math.random() * w | 0, Math.random() * h | 0, 2 + Math.random() * w * .12 | 0, 1 + (Math.random() * 2 | 0)); }
+  };
+
+  /* ---------- hero 2: the cartridge, 320×240 ---------- */
+  const neon = $('#fx-neon');
+  if (neon && !reduce) {
+    const g = neon.getContext('2d'), im = new Image(); im.src = neon.dataset.src; neon.width = 320; neon.height = 240;
+    let next = 2, until = 0;
+    const st = Array.from({ length: 40 }, () => [rnd(0, 320) | 0, rnd(0, 150) | 0, rnd(0, 6)]);
+    scene(neon, t => {
+      if (!im.complete || !im.naturalWidth) return;
+      g.imageSmoothingEnabled = false; g.drawImage(im, 0, 0, 320, 240);
+      for (const [x, y, p] of st) if (Math.sin(t * 2 + p) > .75) { g.fillStyle = '#fff'; g.fillRect(x, y, 1, 1); }
+      g.fillStyle = '#12061C'; g.fillRect(0, 177, 320, 63); g.fillStyle = '#5AB40E';
+      const off = (t * 1.1) % 1;
+      for (let i = 0; i < 9; i++) { const z = (i + off) / 9, y = 177 + z * z * 63 | 0; g.globalAlpha = .35 + z * .65; g.fillRect(0, y, 320, 1); }
+      g.globalAlpha = .8; for (let i = -14; i < 15; i++) for (let y = 177; y < 240; y++) { const x = 160 + i * (8 + (y - 176) / 64 * 38) | 0; g.fillRect(x, y, 1, 1); }
+      g.globalAlpha = 1; g.fillStyle = GREEN; g.fillRect(0, 176, 320, 1);
+      const bob = Math.round(Math.sin(t * 1.6) * 2);
+      g.fillStyle = '#080410'; g.fillRect(110, 194, 112, 3);
+      g.drawImage(im, 100 * im.width / 320, 26 * im.width / 320, 121 * im.width / 320, 165 * im.width / 320, 100, 24 + bob, 121, 165);
+      if (t > next) { until = t + .35; next = t + rnd(1.6, 3.6); }
+      if (t < until) tear(g, neon, .7);
+    }, () => slides[1].classList.contains('on') && !heroPaused);
+  }
+
+  if (!reduce) requestAnimationFrame(loop);
 })();
