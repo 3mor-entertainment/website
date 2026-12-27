@@ -15,7 +15,7 @@
   if (!hero) return;
 
   /* ---------- hero slides: a 17.8° blade wipes the next game in ---------- */
-  const slides = $$('.slide', hero), tabs = $$('[role=tab]', hero), pause = $('.pause', hero), video = $('video', hero);
+  const slides = $$('.slide', hero), tabs = $$('[role=tab]', hero), pause = $('.pause', hero);
   let now = 0, stopped = reduce, wipe;
   const show = n => {
     n = (n + slides.length) % slides.length;
@@ -25,10 +25,7 @@
     slides[n].classList.add('on'); now = n;
     clearTimeout(wipe); wipe = setTimeout(() => slides.forEach(s => s.classList.remove('was')), 1000);
     tabs.forEach((t, i) => { t.setAttribute('aria-selected', i === now); t.tabIndex = i === now ? 0 : -1; });
-    play();
   };
-  const play = () => { if (!video) return; if (now === 2 && !reduce && !heroPaused) { video.preload = 'auto'; video.play().catch(() => {}); } else video.pause(); };
-  let heroPaused = false;
   const setStopped = v => {
     stopped = v; hero.classList.toggle('playing', !v);
     pause.setAttribute('aria-label', v ? pause.dataset.play : pause.dataset.pause);
@@ -45,8 +42,8 @@
   const hold = v => hero.classList.toggle('paused', v);
   $('.hero-bar').addEventListener('mouseenter', () => hold(true));
   $('.hero-bar').addEventListener('mouseleave', () => hold(false));
-  pause.addEventListener('click', () => { setStopped(!stopped); heroPaused = stopped; hold(false); play(); });
-  new IntersectionObserver(l => { hold(!l[0].isIntersecting); if (video) l[0].isIntersecting ? play() : video.pause(); }).observe(hero);
+  pause.addEventListener('click', () => { setStopped(!stopped); hold(false); });
+  new IntersectionObserver(l => { hold(!l[0].isIntersecting); }).observe(hero);
   setStopped(stopped);
   $$('[data-load]', hero).forEach(i => { i.src = i.dataset.load; });
 
@@ -54,25 +51,4 @@
   const seen = new IntersectionObserver(l => l.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); seen.unobserve(e.target); } }), { threshold: .15 });
   $$('.rise,.mark').forEach(el => seen.observe(el));
 
-  /* ---------- the statement lights up word by word ---------- */
-  const h1 = $('.state h1');
-  if (h1 && !reduce) {
-    const split = n => [...n.childNodes].forEach(c => {
-      if (c.nodeType === 3) {
-        const f = document.createDocumentFragment();
-        c.data.split(/( +)/).forEach(w => { if (!w.trim()) return f.append(w); const s = document.createElement('span'); s.className = 'w'; s.textContent = w; f.append(s); });
-        c.replaceWith(f);
-      } else split(c);
-    });
-    split(h1);
-    const ws = $$('.w', h1);
-    const light = () => { const r = h1.getBoundingClientRect(), k = clamp((innerHeight * .92 - r.top) / (innerHeight * .5)); ws.forEach((w, i) => w.classList.toggle('lit', k * ws.length > i + .3)); };
-    addEventListener('scroll', light, { passive: true }); light();
-  }
-
-  /* ---------- game clips play only while they are on screen ---------- */
-  if (!reduce) {
-    const clips = new IntersectionObserver(l => l.forEach(e => { const v = e.target; if (e.isIntersecting) { v.play().catch(() => {}); } else v.pause(); }), { threshold: .2 });
-    $$('.scene video').forEach(v => clips.observe(v));
-  }
 })();
