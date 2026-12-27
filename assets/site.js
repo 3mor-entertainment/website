@@ -95,8 +95,9 @@
         g.globalAlpha = a * .22; g.beginPath(); g.arc(x + Math.sin(t * 2 + y) * 3, 1280 - y, r, 0, 7); g.fill();
       }
       /* pulses run down the line */
-      for (let i = 0; i < 2; i++) {
-        const k = (t * .22 + i * .5) % 1;
+      /* phone: one flash at a time, the next starts after it has left with its whole tail */
+      for (let i = 0; i < (small ? 1 : 2); i++) {
+        const k = small ? t % 5.6 / 5.6 * 1.3 : (t * .22 + i * .5) % 1;
         for (let j = 0; j < 26; j++) { const a = beam(k - j * .008), b = beam(k - (j + 1) * .008); g.globalAlpha = (1 - j / 26) * .8; g.strokeStyle = j < 5 ? '#fff' : '#B6FF6A'; g.lineWidth = (7 - j * .2) * B; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); }
         if (small) { const [x, y] = beam(k); const q = g.createRadialGradient(x, y, 0, x, y, 85); q.addColorStop(0, 'rgba(226,255,190,.95)'); q.addColorStop(.18, 'rgba(180,255,100,.5)'); q.addColorStop(1, 'rgba(122,242,11,0)'); g.globalAlpha = 1; g.fillStyle = q; g.beginPath(); g.arc(x, y, 85, 0, 7); g.fill(); }
       }
