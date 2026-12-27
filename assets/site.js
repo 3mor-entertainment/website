@@ -61,8 +61,10 @@
   });
   hero.addEventListener('animationend', e => { if (e.animationName === 'fill' && !stopped) show(now + 1); });
   const hold = v => hero.classList.toggle('paused', v);
-  $('.hero-bar').addEventListener('mouseenter', () => hold(true));
-  $('.hero-bar').addEventListener('mouseleave', () => hold(false));
+  if (matchMedia('(hover:hover)').matches) {
+    $('.hero-bar').addEventListener('mouseenter', () => hold(true));
+    $('.hero-bar').addEventListener('mouseleave', () => hold(false));
+  }
   pause.addEventListener('click', () => { setStopped(!stopped); heroPaused = stopped; hold(false); });
   new IntersectionObserver(l => { hold(!l[0].isIntersecting); }).observe(hero);
   setStopped(stopped);
@@ -80,28 +82,31 @@
     const M = [[300, 330], [360, 170], [450, 280], [540, 160], [610, 320]];
     const beam = k => { const y = -60 + k * 1320; return [800 - (y - 600) * TAN, y]; };
     scene(night, t => {
-      const d = fit(night, 1.5), w = night.width, h = night.height, s = Math.max(w / 1600, h / 1200);
+      const small = night.clientWidth < 700, d = fit(night, small ? 2.5 : 1.5), w = night.width, h = night.height, s = Math.max(w / 1600, h / 1200);
+      const B = small ? 2.6 : 1; /* on a phone the scene is tiny, so light is drawn thicker */
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h);
       g.setTransform(s, 0, 0, s, (w - 1600 * s) / 2, (h - 1200 * s) / 2);
       g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
-      for (const [x, y, r, p, v] of stars) {
+      for (const [x, y, r0, p, v] of stars) {
+        const r = small ? r0 * 1.5 : r0;
         const a = Math.max(0, Math.sin(t * v + p)); g.globalAlpha = a * .9; g.fillStyle = '#fff';
         g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
-        if (r > 1.9) { g.fillRect(x - r * 7 * a, y - .4, r * 14 * a, .8); g.fillRect(x - .4, y - r * 7 * a, .8, r * 14 * a); }
+        if (r0 > 1.9) { g.fillRect(x - r * 7 * a, y - .4 * B, r * 14 * a, .8 * B); g.fillRect(x - .4 * B, y - r * 7 * a, .8 * B, r * 14 * a); }
         g.globalAlpha = a * .22; g.beginPath(); g.arc(x + Math.sin(t * 2 + y) * 3, 1280 - y, r, 0, 7); g.fill();
       }
       /* pulses run down the line */
       for (let i = 0; i < 2; i++) {
         const k = (t * .22 + i * .5) % 1;
-        for (let j = 0; j < 26; j++) { const a = beam(k - j * .008), b = beam(k - (j + 1) * .008); g.globalAlpha = (1 - j / 26) * .8; g.strokeStyle = j < 5 ? '#fff' : '#B6FF6A'; g.lineWidth = 7 - j * .2; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); }
+        for (let j = 0; j < 26; j++) { const a = beam(k - j * .008), b = beam(k - (j + 1) * .008); g.globalAlpha = (1 - j / 26) * .8; g.strokeStyle = j < 5 ? '#fff' : '#B6FF6A'; g.lineWidth = (7 - j * .2) * B; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); }
+        if (small) { const [x, y] = beam(k); const q = g.createRadialGradient(x, y, 0, x, y, 85); q.addColorStop(0, 'rgba(226,255,190,.95)'); q.addColorStop(.18, 'rgba(180,255,100,.5)'); q.addColorStop(1, 'rgba(122,242,11,0)'); g.globalAlpha = 1; g.fillStyle = q; g.beginPath(); g.arc(x, y, 85, 0, 7); g.fill(); }
       }
-      for (const p of sparks) { const k = (p.k + t * p.v) % 1, [x, y] = beam(1 - k); g.globalAlpha = Math.sin(k * 3.14) * .9; g.fillStyle = '#D9FFB0'; g.beginPath(); g.arc(x + p.off + Math.sin(t + p.off) * 14, y, p.r, 0, 7); g.fill(); }
+      for (const p of sparks) { const k = (p.k + t * p.v) % 1, [x, y] = beam(1 - k); g.globalAlpha = Math.sin(k * 3.14) * .9; g.fillStyle = '#D9FFB0'; g.beginPath(); g.arc(x + p.off + Math.sin(t + p.off) * 14, y, p.r * B, 0, 7); g.fill(); }
       /* the constellation redraws itself, and its reflection */
       const c = (t % 9) / 9, prog = clamp(c * 3) * 4, fade = 1 - clamp((c - .82) * 6);
       for (const m of [0, 1]) {
-        g.globalAlpha = fade * (m ? .35 : .95); g.strokeStyle = '#C9FF94'; g.lineWidth = 2.4; g.beginPath();
-        for (let i = 0; i < 5; i++) { if (i > prog + 1) break; const q = i ? clamp(prog - i + 1) : 1, a = M[Math.max(0, i - 1)], b = M[i], x = a[0] + (b[0] - a[0]) * q, y0 = a[1] + (b[1] - a[1]) * q, y = m ? 1280 - y0 : y0; i ? g.lineTo(x, y) : g.moveTo(x, y); }
-        g.stroke();
+        const path = []; for (let i = 0; i < 5; i++) { if (i > prog + 1) break; const q = i ? clamp(prog - i + 1) : 1, a = M[Math.max(0, i - 1)], b = M[i], y0 = a[1] + (b[1] - a[1]) * q; path.push([a[0] + (b[0] - a[0]) * q, m ? 1280 - y0 : y0]); }
+        for (const [lw, o] of small ? [[30, .1], [16, .2], [6, 1]] : [[2.4, 1]]) { g.globalAlpha = fade * (m ? .35 : .95) * o; g.strokeStyle = '#C9FF94'; g.lineWidth = lw; g.beginPath(); path.forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q)); g.stroke(); }
+        if (small) for (let i = 0; i < path.length; i++) { const tip = i === path.length - 1 && prog < 4; g.globalAlpha = fade * (m ? .3 : 1); g.fillStyle = '#fff'; g.beginPath(); g.arc(path[i][0], path[i][1], tip ? 15 : 9, 0, 7); g.fill(); }
       }
       g.globalAlpha = 1;
     }, () => slides[0].classList.contains('on') && !heroPaused);
@@ -129,10 +134,10 @@
       for (let i = 0; i < 9; i++) { const z = (i + off) / 9, y = 177 + z * z * 63 | 0; g.globalAlpha = .35 + z * .65; g.fillRect(0, y, 320, 1); }
       g.globalAlpha = .8; for (let i = -14; i < 15; i++) for (let y = 177; y < 240; y++) { const x = 160 + i * (8 + (y - 176) / 64 * 38) | 0; g.fillRect(x, y, 1, 1); }
       g.globalAlpha = 1; g.fillStyle = GREEN; g.fillRect(0, 176, 320, 1);
-      const bob = Math.round(Math.sin(t * 1.6) * 2);
+      const small = neon.clientWidth < 700, bob = Math.round(Math.sin(t * 1.6) * (small ? 4 : 2));
       g.fillStyle = '#080410'; g.fillRect(110, 194, 112, 3);
       g.drawImage(im, 100 * im.width / 320, 26 * im.width / 320, 121 * im.width / 320, 165 * im.width / 320, 100, 24 + bob, 121, 165);
-      if (t > next) { until = t + .35; next = t + rnd(1.6, 3.6); }
+      if (t > next) { until = t + .35; next = t + (small ? rnd(1.1, 2.2) : rnd(1.6, 3.6)); }
       if (t < until) tear(g, neon, .7);
     }, () => slides[1].classList.contains('on') && !heroPaused);
   }
