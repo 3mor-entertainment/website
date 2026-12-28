@@ -1,12 +1,9 @@
 /* 3MOR Entertainment: home page motion. Everything here is optional: without it the page still reads. */
 (() => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const TAN = Math.tan(17.8 * Math.PI / 180), GREEN = '#7AF20B', CREAM = '#F5F0EA';
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
   const root = document.documentElement; root.classList.add('js');
-  /* battery saver and "reduce motion" switch effects off; the play button turns them on */
-  const lively = () => !reduce || root.classList.contains('motion');
 
   /* ---------- menu ---------- */
   const menu = $('.menu');
@@ -37,8 +34,8 @@
   };
 
   /* ---------- hero slides: a 17.8° blade wipes the next game in ---------- */
-  const slides = $$('.slide', hero), tabs = $$('[role=tab]', hero), pause = $('.pause', hero);
-  let now = 0, stopped = reduce, wipe;
+  const slides = $$('.slide', hero), tabs = $$('[role=tab]', hero);
+  let now = 0, wipe;
   const show = n => {
     n = (n + slides.length) % slides.length;
     if (n === now) return;
@@ -48,28 +45,17 @@
     clearTimeout(wipe); wipe = setTimeout(() => slides.forEach(s => s.classList.remove('was')), 1000);
     tabs.forEach((t, i) => { t.setAttribute('aria-selected', i === now); t.tabIndex = i === now ? 0 : -1; });
   };
-  let heroPaused = false;
-  const setStopped = v => {
-    stopped = v; hero.classList.toggle('playing', !v);
-    pause.setAttribute('aria-label', v ? pause.dataset.play : pause.dataset.pause);
-    $('path', pause).setAttribute('d', v ? 'M5 3l13 7-13 7z' : 'M4 3h4v14H4zM12 3h4v14h-4z');
-  };
   tabs.forEach((t, i) => {
-    t.addEventListener('click', () => { setStopped(true); show(i); });
+    t.addEventListener('click', () => show(i));
     t.addEventListener('keydown', e => {
       const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-      if (d) { e.preventDefault(); setStopped(true); show(now + d); tabs[now].focus(); }
+      if (d) { e.preventDefault(); show(now + d); tabs[now].focus(); }
     });
   });
-  hero.addEventListener('animationend', e => { if (e.animationName === 'fill' && !stopped) show(now + 1); });
-  const hold = v => hero.classList.toggle('paused', v);
-  if (matchMedia('(hover:hover)').matches) {
-    $('.hero-bar').addEventListener('mouseenter', () => hold(true));
-    $('.hero-bar').addEventListener('mouseleave', () => hold(false));
-  }
-  pause.addEventListener('click', () => { if (stopped) root.classList.add('motion'); setStopped(!stopped); heroPaused = stopped; hold(false); });
-  new IntersectionObserver(l => { hold(!l[0].isIntersecting); }).observe(hero);
-  setStopped(stopped);
+  hero.addEventListener('animationend', e => { if (e.animationName === 'fill') show(now + 1); });
+  /* the timer waits only while the first screen is scrolled out of view */
+  new IntersectionObserver(l => { hero.classList.toggle('paused', !l[l.length - 1].isIntersecting); }).observe(hero);
+  hero.classList.add('playing');
   $$('[data-load]', hero).forEach(i => { i.src = i.dataset.load; });
 
   /* ---------- appear on scroll ---------- */
@@ -78,7 +64,7 @@
 
   /* ---------- hero 1: the night is alive ---------- */
   const night = $('#fx-night');
-  if (night) { /* soft light without flicker: runs in every mode */
+  if (night) {
     const g = night.getContext('2d'), stars = Array.from({ length: 70 }, () => [rnd(0, 1600), rnd(0, 520), rnd(.8, 2.4), rnd(0, 6.3), rnd(.6, 2.4)]);
     const sparks = Array.from({ length: 34 }, () => ({ k: Math.random(), off: rnd(-60, 60), v: rnd(.03, .1), r: rnd(1, 3) }));
     const M = [[300, 330], [360, 170], [450, 280], [540, 160], [610, 320]];
@@ -112,7 +98,7 @@
         if (small) for (let i = 0; i < path.length; i++) { const tip = i === path.length - 1 && prog < 4; g.globalAlpha = fade * (m ? .3 : 1); g.fillStyle = '#fff'; g.beginPath(); g.arc(path[i][0], path[i][1], tip ? 15 : 9, 0, 7); g.fill(); }
       }
       g.globalAlpha = 1;
-    }, () => slides[0].classList.contains('on') && !heroPaused);
+    }, () => slides[0].classList.contains('on'));
   }
 
   /* ---------- pixel glitch shared by the cartridge scenes ---------- */
@@ -142,7 +128,7 @@
       g.drawImage(im, 100 * im.width / 320, 26 * im.width / 320, 121 * im.width / 320, 165 * im.width / 320, 100, 24 + bob, 121, 165);
       if (t > next) { until = t + .35; next = t + (small ? rnd(1.1, 2.2) : rnd(1.6, 3.6)); }
       if (t < until) tear(g, neon, .7);
-    }, () => lively() && slides[1].classList.contains('on') && !heroPaused);
+    }, () => slides[1].classList.contains('on'));
   }
 
   requestAnimationFrame(loop);
