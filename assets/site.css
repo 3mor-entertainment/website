@@ -249,6 +249,6 @@ main .back{align-self:flex-start;color:var(--ash);font-size:15px;padding:8px 0}
 
 @media(max-width:385px){.cols>div:last-child{grid-column:1/-1}.cols>div:nth-child(2){grid-row:auto}}
 
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}.js .rise{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){html:not(.motion){scroll-behavior:auto}html:not(.motion) *,html:not(.motion) *::before,html:not(.motion) *::after{animation:none!important;transition:none!important}.js .rise{opacity:1;transform:none}}
 
 .nb{white-space:nowrap}

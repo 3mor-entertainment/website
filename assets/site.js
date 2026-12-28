@@ -4,7 +4,9 @@
   const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const TAN = Math.tan(17.8 * Math.PI / 180), GREEN = '#7AF20B', CREAM = '#F5F0EA';
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), rnd = (a, b) => a + Math.random() * (b - a);
-  document.documentElement.classList.add('js');
+  const root = document.documentElement; root.classList.add('js');
+  /* battery saver and "reduce motion" switch effects off; the play button turns them on */
+  const lively = () => !reduce || root.classList.contains('motion');
 
   /* ---------- menu ---------- */
   const menu = $('.menu');
@@ -24,9 +26,9 @@
   };
   let last = 0;
   const loop = t => {
+    requestAnimationFrame(loop); /* first, so one bad frame can never stop the rest */
     const dt = Math.min(.05, (t - last) / 1000); last = t;
     if (!document.hidden) for (const s of scenes) if (s.vis && s.active()) s.draw(t / 1000, dt);
-    requestAnimationFrame(loop);
   };
   const fit = (cv, max = 2) => {
     const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, max), w = Math.round(r.width * d), h = Math.round(r.height * d);
@@ -65,7 +67,7 @@
     $('.hero-bar').addEventListener('mouseenter', () => hold(true));
     $('.hero-bar').addEventListener('mouseleave', () => hold(false));
   }
-  pause.addEventListener('click', () => { setStopped(!stopped); heroPaused = stopped; hold(false); });
+  pause.addEventListener('click', () => { if (stopped) root.classList.add('motion'); setStopped(!stopped); heroPaused = stopped; hold(false); });
   new IntersectionObserver(l => { hold(!l[0].isIntersecting); }).observe(hero);
   setStopped(stopped);
   $$('[data-load]', hero).forEach(i => { i.src = i.dataset.load; });
@@ -76,7 +78,7 @@
 
   /* ---------- hero 1: the night is alive ---------- */
   const night = $('#fx-night');
-  if (night && !reduce) {
+  if (night) { /* soft light without flicker: runs in every mode */
     const g = night.getContext('2d'), stars = Array.from({ length: 70 }, () => [rnd(0, 1600), rnd(0, 520), rnd(.8, 2.4), rnd(0, 6.3), rnd(.6, 2.4)]);
     const sparks = Array.from({ length: 34 }, () => ({ k: Math.random(), off: rnd(-60, 60), v: rnd(.03, .1), r: rnd(1, 3) }));
     const M = [[300, 330], [360, 170], [450, 280], [540, 160], [610, 320]];
@@ -122,7 +124,7 @@
 
   /* ---------- hero 2: the cartridge, 320×240 ---------- */
   const neon = $('#fx-neon');
-  if (neon && !reduce) {
+  if (neon) {
     const g = neon.getContext('2d'), im = new Image(); im.src = neon.dataset.src; neon.width = 320; neon.height = 240;
     let next = 2, until = 0;
     const st = Array.from({ length: 40 }, () => [rnd(0, 320) | 0, rnd(0, 150) | 0, rnd(0, 6)]);
@@ -140,8 +142,8 @@
       g.drawImage(im, 100 * im.width / 320, 26 * im.width / 320, 121 * im.width / 320, 165 * im.width / 320, 100, 24 + bob, 121, 165);
       if (t > next) { until = t + .35; next = t + (small ? rnd(1.1, 2.2) : rnd(1.6, 3.6)); }
       if (t < until) tear(g, neon, .7);
-    }, () => slides[1].classList.contains('on') && !heroPaused);
+    }, () => lively() && slides[1].classList.contains('on') && !heroPaused);
   }
 
-  if (!reduce) requestAnimationFrame(loop);
+  requestAnimationFrame(loop);
 })();
