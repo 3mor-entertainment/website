@@ -117,6 +117,7 @@ svg.ico{display:block;width:22px;height:22px;fill:var(--green);flex:none}
 
 /* games: each one owns a full-width scene */
 .scene .display{font-size:clamp(25px,3vw,50px)}
+.btns{display:flex;flex-wrap:wrap;gap:12px}
 .badge{align-self:flex-start;border:1px solid currentColor;font-weight:700;font-size:13px;line-height:1.2;letter-spacing:.16em;text-transform:uppercase;padding:9px 12px}
 .feats{display:flex;flex-direction:column;gap:10px}
 .feats li{display:flex;gap:14px;align-items:baseline}
@@ -204,6 +205,7 @@ main .back{align-self:flex-start;color:var(--ash);font-size:15px;padding:8px 0}
  .slide .line{font-size:17px}
  .btn{min-height:52px;padding:14px 24px}
  .slide .btn{width:100%;margin-top:auto}
+ .slide .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-top:auto}.btns .btn{margin:0;padding-inline:8px}
  .hero-bar .wrap{gap:0}
  .tabs{flex:1 0 100%;gap:10px}
  .tabs button{min-height:54px;padding:6px 0;font-size:15px;line-height:1.15}
